@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLDC Motor Digital Twin | Industrial Control System</title>
+    <meta name="description" content="Industry-grade 3D Digital Twin of a BLDC Motor with real-time sensor data from Fusion V1.0 EVM, live vibration monitoring, and telemetry visualization.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Top Header Bar -->
+    <header id="app-header">
+        <div class="header-left">
+            <div class="logo-icon">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="12" cy="12" r="9"/>
+                    <circle cx="12" cy="12" r="3"/>
+                    <line x1="12" y1="3" x2="12" y2="6"/>
+                    <line x1="12" y1="18" x2="12" y2="21"/>
+                    <line x1="3" y1="12" x2="6" y2="12"/>
+                    <line x1="18" y1="12" x2="21" y2="12"/>
+                </svg>
+            </div>
+            <div class="header-title">
+                <h1>BLDC Motor Digital Twin</h1>
+                <span class="header-subtitle">Fusion V1.0 EVM — Live Sensor Monitoring</span>
+            </div>
+        </div>
+        <div class="header-center">
+            <div class="mode-toggle">
+                <button class="mode-btn active" id="mode-live" data-mode="live">
+                    <span class="mode-dot live-dot"></span> LIVE
+                </button>
+                <button class="mode-btn" id="mode-sim" data-mode="simulation">
+                    <span class="mode-dot sim-dot"></span> SIMULATION
+                </button>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="connection-status" id="connection-status">
+                <span class="conn-dot disconnected"></span>
+                <span class="conn-text">DISCONNECTED</span>
+            </div>
+            <div class="sim-time" id="sim-time">
+                <span class="sim-time-label">UPTIME</span>
+                <span class="sim-time-value" id="sim-time-value">0.000s</span>
+            </div>
+            <div class="fps-counter" id="fps-counter">
+                <span class="fps-label">FPS</span>
+                <span class="fps-value" id="fps-value">60</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <main id="app-main">
+        <!-- Left Panel - Controls -->
+        <aside id="control-panel" class="panel">
+            <div class="panel-header">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <span>MOTOR CONTROL</span>
+            </div>
+
+            <div class="panel-content">
+                <!-- Connection Settings -->
+                <div class="control-section" id="connection-section">
+                    <div class="section-title">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        TCP CONNECTION
+                    </div>
+                    <div class="connection-info">
+                        <div class="conn-row">
+                            <span class="conn-label">WebSocket</span>
+                            <span class="conn-value" id="ws-url">ws://localhost:8765</span>
+                        </div>
+                        <div class="conn-row">
+                            <span class="conn-label">Protocol</span>
+                            <span class="conn-value">TCP/WebSocket</span>
+                        </div>
+                        <div class="conn-row">
+                            <span class="conn-label">Data Source</span>
+                            <span class="conn-value" id="data-source">—</span>
+                        </div>
+                        <div class="conn-row">
+                            <span class="conn-label">FPGA Status</span>
+                            <span class="conn-value" id="fpga-status">—</span>
+                        </div>
+                    </div>
+                    <button class="connect-btn" id="connect-btn">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg>
+                        Connect to Server
+                    </button>
+                </div>
+
+                <!-- Power Control (Simulation Mode) -->
+                <div class="control-section" id="sim-controls">
+                    <div class="section-title">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                        POWER SUPPLY (SIM)
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="voltage-slider">Applied Voltage (V)</label>
+                            <input type="number" class="control-value-input" id="voltage-input" value="24" min="0" max="48" step="0.1">
+                        </div>
+                        <input type="range" class="control-slider" id="voltage-slider" min="0" max="48" step="0.1" value="24">
+                        <div class="slider-range"><span>0V</span><span>48V</span></div>
+                    </div>
+
+                    <div class="motor-switch-container">
+                        <label class="motor-switch-label">Motor Power</label>
+                        <button class="motor-switch" id="motor-power-btn">
+                            <span class="switch-track">
+                                <span class="switch-thumb"></span>
+                            </span>
+                            <span class="switch-text" id="power-state-text">OFF</span>
+                        </button>
+                    </div>
+
+                    <div class="direction-control">
+                        <label class="motor-switch-label">Rotation Direction</label>
+                        <div class="direction-btns">
+                            <button class="dir-btn active" id="dir-cw" data-dir="cw">CW</button>
+                            <button class="dir-btn" id="dir-ccw" data-dir="ccw">CCW</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulation Parameters -->
+                <div class="control-section" id="sim-params">
+                    <div class="section-title">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        MOTOR PARAMETERS (SIM)
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="load-slider">Load Torque (Nm)</label>
+                            <input type="number" class="control-value-input" id="load-input" value="0.0" min="0" max="2" step="0.01">
+                        </div>
+                        <input type="range" class="control-slider" id="load-slider" min="0" max="2" step="0.01" value="0.0">
+                        <div class="slider-range"><span>0 Nm</span><span>2 Nm</span></div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-label-row">
+                            <label for="friction-slider">Friction B (Nm·s/rad)</label>
+                            <input type="number" class="control-value-input" id="friction-input" value="0.001" min="0" max="0.05" step="0.0001">
+                        </div>
+                        <input type="range" class="control-slider" id="friction-slider" min="0" max="0.05" step="0.0001" value="0.001">
+                        <div class="slider-range"><span>0</span><span>0.05</span></div>
+                    </div>
+                </div>
+
+                <!-- Hardware Info -->
+                <div class="control-section">
+                    <div class="section-title">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                        HARDWARE SPECS
+                    </div>
+                    <div class="hw-info">
+                        <div class="hw-row"><span>Motor</span><span>BLDC NEMA17 24V</span></div>
+                        <div class="hw-row"><span>Rated Speed</span><span>4000 RPM</span></div>
+                        <div class="hw-row"><span>Board</span><span>Fusion V1.0 EVM</span></div>
+                        <div class="hw-row"><span>MCU</span><span>ATmega328PB</span></div>
+                        <div class="hw-row"><span>FPGA</span><span>Xilinx XC3S50A</span></div>
+                        <div class="hw-row"><span>Protocol</span><span>TCP (WebSocket)</span></div>
+                        <div class="hw-row"><span>Baud Rate</span><span>115200</span></div>
+                    </div>
+                </div>
+
+                <!-- Sensor Map -->
+                <div class="control-section">
+                    <div class="section-title">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        SENSOR MAP
+                    </div>
+                    <div class="sensor-map">
+                        <div class="sensor-item">
+                            <span class="sensor-dot temp"></span>
+                            <span class="sensor-name">LM35D</span>
+                            <span class="sensor-pin">→ MCU A0</span>
+                        </div>
+                        <div class="sensor-item">
+                            <span class="sensor-dot vibr"></span>
+                            <span class="sensor-name">ADXL335 X</span>
+                            <span class="sensor-pin">→ MCU A1</span>
+                        </div>
+                        <div class="sensor-item">
+                            <span class="sensor-dot vibr"></span>
+                            <span class="sensor-name">ADXL335 Y</span>
+                            <span class="sensor-pin">→ MCU A2</span>
+                        </div>
+                        <div class="sensor-item">
+                            <span class="sensor-dot vibr"></span>
+                            <span class="sensor-name">ADXL335 Z</span>
+                            <span class="sensor-pin">→ MCU A3</span>
+                        </div>
+                        <div class="sensor-item">
+                            <span class="sensor-dot enc"></span>
+                            <span class="sensor-name">Encoder</span>
+                            <span class="sensor-pin">→ MCU D2 (INT0)</span>
+                        </div>
+                        <div class="sensor-item">
+                            <span class="sensor-dot hall"></span>
+                            <span class="sensor-name">Hall A/B/C</span>
+                            <span class="sensor-pin">→ MCU D5/D6/D7</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reset -->
+                <div class="control-section">
+                    <button class="reset-btn" id="reset-btn">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                        Reset View
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center - 3D Viewport -->
+        <section id="viewport-section">
+            <div id="viewport-container">
+                <canvas id="motor-canvas"></canvas>
+                <div class="viewport-overlay-top">
+                    <div class="viewport-badge">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        3D VIEWPORT — BLDC MOTOR
+                    </div>
+                    <div class="viewport-controls">
+                        <button class="vp-btn" id="view-front" title="Front View">F</button>
+                        <button class="vp-btn" id="view-side" title="Side View">S</button>
+                        <button class="vp-btn" id="view-top" title="Top View">T</button>
+                        <button class="vp-btn" id="view-iso" title="Isometric View">I</button>
+                    </div>
+                </div>
+                <div class="viewport-overlay-bottom">
+                    <div class="motor-state-badge" id="motor-state-badge">
+                        <span class="state-dot"></span>
+                        <span class="state-text">IDLE</span>
+                    </div>
+                    <!-- Hall Sensor State Indicator -->
+                    <div class="hall-indicator" id="hall-indicator">
+                        <span class="hall-label">HALL</span>
+                        <span class="hall-led" id="hall-a">A</span>
+                        <span class="hall-led" id="hall-b">B</span>
+                        <span class="hall-led" id="hall-c">C</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gauges Row -->
+            <div id="gauges-row">
+                <div class="gauge-card" id="gauge-rpm">
+                    <div class="gauge-header">
+                        <span class="gauge-title">SPEED</span>
+                        <span class="gauge-unit">RPM</span>
+                    </div>
+                    <div class="gauge-canvas-wrap">
+                        <canvas id="gauge-rpm-canvas" width="160" height="100"></canvas>
+                    </div>
+                    <div class="gauge-value" id="gauge-rpm-value">0</div>
+                </div>
+                <div class="gauge-card" id="gauge-temp">
+                    <div class="gauge-header">
+                        <span class="gauge-title">TEMPERATURE</span>
+                        <span class="gauge-unit">°C</span>
+                    </div>
+                    <div class="gauge-canvas-wrap">
+                        <canvas id="gauge-temp-canvas" width="160" height="100"></canvas>
+                    </div>
+                    <div class="gauge-value" id="gauge-temp-value">25.0</div>
+                </div>
+                <div class="gauge-card" id="gauge-vibration">
+                    <div class="gauge-header">
+                        <span class="gauge-title">VIBRATION</span>
+                        <span class="gauge-unit">g RMS</span>
+                    </div>
+                    <div class="gauge-canvas-wrap">
+                        <canvas id="gauge-vib-canvas" width="160" height="100"></canvas>
+                    </div>
+                    <div class="gauge-value" id="gauge-vib-value">0.000</div>
+                </div>
+                <div class="gauge-card" id="gauge-encoder">
+                    <div class="gauge-header">
+                        <span class="gauge-title">ENCODER</span>
+                        <span class="gauge-unit">pulses</span>
+                    </div>
+                    <div class="gauge-canvas-wrap">
+                        <canvas id="gauge-enc-canvas" width="160" height="100"></canvas>
+                    </div>
+                    <div class="gauge-value" id="gauge-enc-value">0</div>
+                </div>
+                <div class="gauge-card" id="gauge-health">
+                    <div class="gauge-header">
+                        <span class="gauge-title">HEALTH</span>
+                        <span class="gauge-unit">score</span>
+                    </div>
+                    <div class="gauge-canvas-wrap">
+                        <canvas id="gauge-health-canvas" width="160" height="100"></canvas>
+                    </div>
+                    <div class="gauge-value" id="gauge-health-value">100</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel - Telemetry -->
+        <aside id="telemetry-panel" class="panel">
+            <div class="panel-header">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                <span>TELEMETRY</span>
+            </div>
+            <div class="panel-content telemetry-content">
+                <div class="chart-container">
+                    <div class="chart-title">Speed (RPM)</div>
+                    <canvas id="chart-speed"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Temperature (°C)</div>
+                    <canvas id="chart-temperature"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Vibration — X / Y / Z (g)</div>
+                    <canvas id="chart-vibration"></canvas>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Vibration RMS (g)</div>
+                    <canvas id="chart-vib-rms"></canvas>
+                </div>
+
+                <!-- Vibration 3-axis live -->
+                <div class="control-section vibration-axes">
+                    <div class="section-title">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        ACCELEROMETER LIVE
+                    </div>
+                    <div class="axis-display">
+                        <div class="axis-row">
+                            <span class="axis-label x-label">X</span>
+                            <div class="axis-bar-container">
+                                <div class="axis-bar x-bar" id="vib-x-bar" style="width:50%"></div>
+                            </div>
+                            <span class="axis-value" id="vib-x-val">0.000 g</span>
+                        </div>
+                        <div class="axis-row">
+                            <span class="axis-label y-label">Y</span>
+                            <div class="axis-bar-container">
+                                <div class="axis-bar y-bar" id="vib-y-bar" style="width:50%"></div>
+                            </div>
+                            <span class="axis-value" id="vib-y-val">0.000 g</span>
+                        </div>
+                        <div class="axis-row">
+                            <span class="axis-label z-label">Z</span>
+                            <div class="axis-bar-container">
+                                <div class="axis-bar z-bar" id="vib-z-bar" style="width:50%"></div>
+                            </div>
+                            <span class="axis-value" id="vib-z-val">1.000 g</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Motor Health -->
+                <div class="data-log-section">
+                    <div class="section-title">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        MOTOR DIAGNOSTICS
+                    </div>
+                    <div class="data-table">
+                        <div class="data-row">
+                            <span class="data-label">Peak RPM</span>
+                            <span class="data-value" id="data-peak-rpm">—</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Max Temperature</span>
+                            <span class="data-value" id="data-max-temp">—</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Max Vibration</span>
+                            <span class="data-value" id="data-max-vib">—</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Total Revolutions</span>
+                            <span class="data-value" id="data-total-rev">—</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Runtime</span>
+                            <span class="data-value" id="data-runtime">—</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Anomalies</span>
+                            <span class="data-value" id="data-anomalies">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="js/motor-physics.js"></script>
+    <script src="js/motor-3d.js"></script>
+    <script src="js/gauges.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
